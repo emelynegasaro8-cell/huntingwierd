@@ -1,0 +1,106 @@
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+
+let player = { x:250, y:150, size:15 };
+let enemy = { x:100, y:100, size:15 };
+let level = 1;
+let speed = 1;
+let score = 0;
+let gameOver = false;
+
+// keyboard movement
+document.addEventListener("keydown", function(e){
+  if(gameOver) return;
+
+  if(e.key=="ArrowUp") player.y -= 10;
+  if(e.key=="ArrowDown") player.y += 10;
+  if(e.key=="ArrowLeft") player.x -= 10;
+  if(e.key=="ArrowRight") player.x += 10;
+
+  if(e.key=="r" && gameOver){
+    restartGame();
+  }
+});
+
+function update(){
+  if(gameOver) return;
+
+  score++;
+
+  // enemy follows player
+  enemy.x += (player.x - enemy.x) * 0.02 * speed;
+  enemy.y += (player.y - enemy.y) * 0.02 * speed;
+
+  // keep player inside canvas
+  if(player.x < player.size) player.x = player.size;
+  if(player.x > canvas.width - player.size) player.x = canvas.width - player.size;
+  if(player.y < player.size) player.y = player.size;
+  if(player.y > canvas.height - player.size) player.y = canvas.height - player.size;
+
+  // collision detection
+  let dx = player.x - enemy.x;
+  let dy = player.y - enemy.y;
+  let distance = Math.sqrt(dx*dx + dy*dy);
+
+  if(distance < player.size + enemy.size){
+    gameOver = true;
+  }
+
+  // level change
+  if(level == 1 && score > 500){
+    level = 2;
+    speed = 2;
+  }
+  if(level == 2 && score > 1000){
+    level = 3;
+    speed = 3;
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // player
+  ctx.fillStyle="lime";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.size, 0, Math.PI*2);
+  ctx.fill();
+
+  // enemy
+  ctx.fillStyle="red";
+  ctx.beginPath();
+  ctx.arc(enemy.x, enemy.y, enemy.size, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.font="16px Arial";
+  ctx.fillStyle="white";
+  ctx.fillText("Level: "+level,10,20);
+  ctx.fillText("Score: "+score,10,40);
+
+  if(gameOver){
+    ctx.fillStyle="yellow";
+    ctx.font="20px Arial";
+    ctx.fillText("GAME OVER", 180, 140);
+    ctx.fillText("Final Score: "+score, 160, 170);
+    ctx.fillText("Press R to Restart", 140, 200);
+  }
+}
+
+function restartGame(){
+  player.x = 250;
+  player.y = 150;
+  enemy.x = 100;
+  enemy.y = 100;
+  score = 0;
+  level = 1;
+  speed = 1;
+  gameOver = false;
+}
+
+function gameLoop(){
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
